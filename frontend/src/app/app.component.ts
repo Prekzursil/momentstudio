@@ -16,6 +16,7 @@ import { HttpErrorBusService, HttpErrorEvent } from './core/http-error-bus.servi
 import { RouteHeadingFocusService } from './core/route-heading-focus.service';
 import { RouteRobotsService } from './core/route-robots.service';
 import { ClarityService } from './core/clarity.service';
+import { WebMcpService } from './core/webmcp.service';
 
 @Component({
   selector: 'app-root',
@@ -88,6 +89,7 @@ export class AppComponent implements OnDestroy {
     private readonly httpErrors: HttpErrorBusService,
     private readonly routeHeadingFocus: RouteHeadingFocusService,
     private readonly routeRobots: RouteRobotsService,
+    private readonly webmcp: WebMcpService,
   ) {
     // Language is handled by LanguageService (localStorage + preferred_language + browser fallback).
     // Revalidate any persisted session on startup to avoid "logged in but unauthorized" UI states.
@@ -114,6 +116,8 @@ export class AppComponent implements OnDestroy {
     this.httpErrorSub = this.httpErrors.events$.subscribe((event) => this.onGlobalHttpError(event));
     this.routeHeadingFocus.focusCurrentRouteHeading();
     this.routeRobots.start();
+    // Optional AI-agent tool surface; no-op unless WEB_MCP_ENABLED is on.
+    this.webmcp.start();
   }
 
   ngOnDestroy(): void {

@@ -1452,3 +1452,14 @@ showing what is already implemented.
 - [x] Storefront Blog: refresh list layout (left cover image cards; avoid huge empty featured image area).
 - [x] Admin Blog: fix bulk action layout overlap/clutter on `/admin/content/blog`.
 - [x] CI: reduce noise in compose-smoke npm installs (suppress deprecation warnings).
+
+## WebMCP (AI agent tool surface)
+
+- [ ] WebMCP: request a Chrome Origin Trial token for `momentstudio.ro` (and `www.`) and serve it as `Origin-Trial: <token>` on document responses.
+  - Evidence/context: `docs/WEBMCP.md` (section "What production needs"); flag is `WEB_MCP_ENABLED` in `frontend/.env.example`, gated in `frontend/src/app/core/webmcp.service.ts`.
+- [ ] WebMCP: re-check the draft spec and implementation status before flipping `WEB_MCP_ENABLED=1` in production (API is an experimental draft; Chrome/Edge require the Origin Trial).
+  - Evidence/context: `docs/WEBMCP.md` browser support matrix; https://webmachinelearning.github.io/webmcp/
+- [ ] WebMCP: only add write/sensitive tools (cart mutations, checkout, account changes) behind an explicit in-page user confirmation step, after a reviewed threat model.
+  - Evidence/context: `docs/WEBMCP.md` security guidance; the current surface mutates no store data by contract in `frontend/src/app/core/webmcp.service.ts` (two tools navigate the page and are not labelled read-only).
+- [ ] WebMCP docs drift: add `DEFAULT_LOCALE` / `SUPPORTED_LOCALES` examples to `frontend/.env.example` (parsed by `frontend/scripts/generate-config.mjs` and `frontend/nginx/99-runtime-config.sh` but undocumented).
+  - Evidence/context: `docs/WEBMCP.md` findings register item 6.

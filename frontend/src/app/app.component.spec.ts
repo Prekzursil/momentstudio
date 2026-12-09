@@ -15,6 +15,7 @@ import { ToastService } from './core/toast.service';
 import { AnalyticsService } from './core/analytics.service';
 import { RouteHeadingFocusService } from './core/route-heading-focus.service';
 import { HttpErrorBusService } from './core/http-error-bus.service';
+import { WebMcpService } from './core/webmcp.service';
 
 @Component({
   selector: 'app-header',
@@ -70,6 +71,10 @@ describe('AppComponent', () => {
           provide: ClarityService,
           useValue: { start: () => void 0 },
         },
+        {
+          provide: WebMcpService,
+          useValue: { start: () => void 0 },
+        },
       ],
     }).compileComponents();
   });
@@ -122,6 +127,7 @@ describe('AppComponent behavior', () => {
         },
         { provide: AnalyticsService, useValue: { startSession: () => void 0 } },
         { provide: ClarityService, useValue: { start: () => void 0 } },
+        { provide: WebMcpService, useValue: { start: () => void 0 } },
         { provide: RouteRobotsService, useValue: { start: () => void 0 } },
         {
           provide: RouteHeadingFocusService,
@@ -252,6 +258,7 @@ describe('AppComponent startup auth error path', () => {
         { provide: ToastService, useValue: { messages: () => signal([]) } },
         { provide: AnalyticsService, useValue: { startSession: () => void 0 } },
         { provide: ClarityService, useValue: { start: clarityStart } },
+        { provide: WebMcpService, useValue: { start: () => void 0 } },
         { provide: RouteRobotsService, useValue: { start: () => void 0 } },
         {
           provide: RouteHeadingFocusService,

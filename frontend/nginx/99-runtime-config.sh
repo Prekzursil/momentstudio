@@ -36,6 +36,7 @@ STRIPE_ENABLED_RAW="${STRIPE_ENABLED:-}"
 PAYPAL_ENABLED="${PAYPAL_ENABLED:-}"
 NETOPIA_ENABLED="${NETOPIA_ENABLED:-}"
 ADDRESS_AUTOCOMPLETE_ENABLED="${ADDRESS_AUTOCOMPLETE_ENABLED:-}"
+WEB_MCP_ENABLED="${WEB_MCP_ENABLED:-}"
 FRONTEND_CLARITY_PROJECT_ID="${FRONTEND_CLARITY_PROJECT_ID:-}"
 CLARITY_ENABLED="${CLARITY_ENABLED:-}"
 SENTRY_ENABLED="${SENTRY_ENABLED:-1}"
@@ -74,6 +75,7 @@ window.__APP_CONFIG__ = {
   "paypalEnabled": $(truthy "$PAYPAL_ENABLED"),
   "netopiaEnabled": $(truthy "$NETOPIA_ENABLED"),
   "addressAutocompleteEnabled": $(truthy "$ADDRESS_AUTOCOMPLETE_ENABLED"),
+  "webMcpEnabled": $(truthy "$WEB_MCP_ENABLED"),
   "clarityProjectId": "$(escape "$FRONTEND_CLARITY_PROJECT_ID")",
   "clarityEnabled": ${clarity_enabled},
   "sentryEnabled": $(truthy "$SENTRY_ENABLED"),
