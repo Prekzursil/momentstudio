@@ -165,7 +165,7 @@ export class WebMcpService implements OnDestroy {
           'exposes product names, account data, or prices of individual items.',
         inputSchema: NO_INPUT_SCHEMA,
         annotations: READ_ONLY,
-        execute: () => this.executeCartSummary(),
+        execute: () => Promise.resolve(this.executeCartSummary()),
       },
       {
         name: 'get-storefront-context',
@@ -176,7 +176,7 @@ export class WebMcpService implements OnDestroy {
           'asking follow-up questions phrased in another language.',
         inputSchema: NO_INPUT_SCHEMA,
         annotations: READ_ONLY,
-        execute: () => this.executeLocaleInfo(),
+        execute: () => Promise.resolve(this.executeLocaleInfo()),
       },
       {
         name: 'navigate-to-page',
@@ -222,7 +222,8 @@ export class WebMcpService implements OnDestroy {
     return { status: 'ok', path: '/shop', query };
   }
 
-  private async executeCartSummary(): Promise<unknown> {
+  /** Synchronous: the cart totals are already in memory, so there is nothing to await. */
+  private executeCartSummary(): unknown {
     const quote = this.cart.quote();
     return {
       itemCount: this.cart.count(),
@@ -233,7 +234,7 @@ export class WebMcpService implements OnDestroy {
     };
   }
 
-  private async executeLocaleInfo(): Promise<unknown> {
+  private executeLocaleInfo(): unknown {
     return {
       locale: this.language.language(),
       supportedLocales: appConfig.supportedLocales,
