@@ -26,6 +26,7 @@ function parseDotEnv(contents) {
     PAYPAL_ENABLED: undefined,
     NETOPIA_ENABLED: undefined,
     ADDRESS_AUTOCOMPLETE_ENABLED: undefined,
+    WEB_MCP_ENABLED: undefined,
     FRONTEND_CLARITY_PROJECT_ID: undefined,
     CLARITY_ENABLED: undefined,
     SENTRY_ENABLED: undefined,
@@ -75,6 +76,9 @@ function parseDotEnv(contents) {
         break;
       case 'ADDRESS_AUTOCOMPLETE_ENABLED':
         result.ADDRESS_AUTOCOMPLETE_ENABLED = value;
+        break;
+      case 'WEB_MCP_ENABLED':
+        result.WEB_MCP_ENABLED = value;
         break;
       case 'FRONTEND_CLARITY_PROJECT_ID':
         result.FRONTEND_CLARITY_PROJECT_ID = value;
@@ -170,6 +174,7 @@ const paypalEnabledRaw = process.env.PAYPAL_ENABLED ?? parsed.PAYPAL_ENABLED ?? 
 const netopiaEnabledRaw = process.env.NETOPIA_ENABLED ?? parsed.NETOPIA_ENABLED ?? '';
 const addressAutocompleteEnabledRaw =
   process.env.ADDRESS_AUTOCOMPLETE_ENABLED ?? parsed.ADDRESS_AUTOCOMPLETE_ENABLED ?? '';
+const webMcpEnabledRaw = process.env.WEB_MCP_ENABLED ?? parsed.WEB_MCP_ENABLED ?? '';
 const clarityProjectId =
   process.env.FRONTEND_CLARITY_PROJECT_ID ?? parsed.FRONTEND_CLARITY_PROJECT_ID ?? '';
 const clarityEnabledRaw = process.env.CLARITY_ENABLED ?? parsed.CLARITY_ENABLED ?? '';
@@ -203,6 +208,9 @@ const netopiaEnabled = ['1', 'true', 'yes', 'on'].includes(
 );
 const addressAutocompleteEnabled = ['1', 'true', 'yes', 'on'].includes(
   String(addressAutocompleteEnabledRaw).trim().toLowerCase(),
+);
+const webMcpEnabled = ['1', 'true', 'yes', 'on'].includes(
+  String(webMcpEnabledRaw).trim().toLowerCase(),
 );
 const clarityEnabled = String(clarityEnabledRaw ?? '').trim()
   ? ['1', 'true', 'yes', 'on'].includes(String(clarityEnabledRaw).trim().toLowerCase())
@@ -242,6 +250,7 @@ const config = {
   paypalEnabled,
   netopiaEnabled,
   addressAutocompleteEnabled,
+  webMcpEnabled,
   clarityProjectId: String(clarityProjectId).trim(),
   clarityEnabled,
   sentryEnabled,

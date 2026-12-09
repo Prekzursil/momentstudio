@@ -6,6 +6,7 @@ export interface AppConfig {
   paypalEnabled: boolean;
   netopiaEnabled: boolean;
   addressAutocompleteEnabled: boolean;
+  webMcpEnabled: boolean;
   clarityProjectId: string;
   clarityEnabled: boolean;
   sentryEnabled: boolean;
@@ -44,6 +45,7 @@ const defaults: AppConfig = {
   paypalEnabled: false,
   netopiaEnabled: false,
   addressAutocompleteEnabled: false,
+  webMcpEnabled: false,
   clarityProjectId: '',
   clarityEnabled: false,
   sentryEnabled: true,
