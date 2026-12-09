@@ -359,6 +359,20 @@ showing what is already implemented.
 - [x] DX: update `.pre-commit-config.yaml` to match the current toolchain (ESLint v9 flat config, remove deprecated hooks).
 - [x] Infra: add a local helper to run the CI Docker smoke flow (same steps as `compose-smoke`).
 - [x] Infra: add production Docker Compose (Caddy) + VPS deploy/backup/restore scripts (`infra/prod/`).
+- [x] Infra: add a Render Blueprint (`render.yaml`): frontend web service, backend private service with one disk, Postgres, Key Value, all in `frankfurt`.
+  - Evidence: `render.yaml`, `docs/RENDER.md`
+  - Not deployed on Render yet: the file only passes Render's published JSON Schema.
+- [x] Infra: make the frontend nginx backend address configurable (`frontend/nginx/default.conf.template`, `BACKEND_UPSTREAM`) and add the opt-in in-process media worker mode to `backend/docker-entrypoint.sh` (`RUN_MEDIA_WORKER_IN_PROCESS`).
+  - Evidence: `frontend/Dockerfile`, `backend/docker-entrypoint.sh`, `docs/RENDER.md`
+  - Verify locally: `docker compose -f infra/docker-compose.yml up -d --build` (neither flag is set in Compose)
+- [ ] Render: move the security headers and CSP from `infra/prod/Caddyfile` into the frontend nginx template (pages served by nginx on Render have none).
+  - Evidence: `docs/RENDER.md` "Findings register" item 1
+- [ ] Render: add an off-platform backup of the media disk and a scheduled `pg_dump`.
+  - Evidence: `docs/RENDER.md` "Findings register" item 2
+- [ ] Render: confirm visitor IP addresses, upload limits, compression and memory headroom on the first deploy.
+  - Evidence: `docs/RENDER.md` "Findings register" items 6, 10, 11, 13
+- [ ] Render: add the SSR frontend image (`frontend/Dockerfile.ssr`) and route page requests to it from the nginx template, or record client-side rendering as a deliberate choice. Decide before `momentstudio.ro` is pointed at Render.
+  - Evidence: `docs/RENDER.md` "Findings register" item 22
 
 ## Legal & Compliance (NETOPIA/ANPC/GDPR)
 

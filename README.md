@@ -395,6 +395,7 @@ If post-release issues are detected:
 - `SECURITY.md` — security disclosure policy
 - `docs/REPOSITORY_POLICY.md` — branch protection, labels, CI gates, and merge policy
 - `docs/PRODUCTION.md` — production deployment guide
+- `docs/RENDER.md` — Render Blueprint deployment guide (`render.yaml`), a second deployment target next to the VPS stack
 - `docs/ENVIRONMENT_PROFILES.md` — local dev/prod profile switching guide
 - `docs/GOOGLE_OAUTH.md` — Google OAuth setup (origins + redirect URIs)
 - `docs/DEV_PORTS.md` — dev ports + proxy/CORS expectations

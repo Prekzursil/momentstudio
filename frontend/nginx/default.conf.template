@@ -1,3 +1,17 @@
+# Rendered at container start by the official nginx image (20-envsubst-on-templates.sh)
+# from /etc/nginx/templates/default.conf.template. Only the two variables named in
+# NGINX_ENVSUBST_FILTER (see frontend/Dockerfile) are substituted, so nginx's own
+# variables ($uri, $host, ...) are left untouched.
+#
+# BACKEND_UPSTREAM is "host:port" of the backend: the Compose service "backend:8000" by
+# default, the Render private-service address on Render.
+#
+# A variable in proxy_pass makes nginx resolve the hostname at request time instead of
+# once at startup. nginx has no default resolver, so NGINX_LOCAL_RESOLVERS supplies the
+# container's own nameservers (/etc/resolv.conf) and valid=10s picks up the backend's
+# new address soon after it redeploys.
+resolver ${NGINX_LOCAL_RESOLVERS} valid=10s;
+
 server {
   listen 80;
   server_name _;
@@ -41,9 +55,10 @@ server {
 
   # Allow large admin uploads in local/dev compose. Production uses Caddy to proxy
   # `/api/*` directly to the backend, so nginx limits here only affect local stacks.
+  # Exception: on Render this nginx is the public entry point (see docs/RENDER.md).
   location ~ ^/api/v1/(content/admin/[^/]+/images|catalog/categories/[^/]+/images/(thumbnail|banner)|catalog/products/[^/]+/images|orders/admin/[^/]+/shipping-label|returns/admin/[^/]+/label)$ {
     client_max_body_size 512m;
-    proxy_pass http://backend:8000;
+    proxy_pass http://${BACKEND_UPSTREAM};
     proxy_set_header Host $host;
     proxy_set_header X-Real-IP $remote_addr;
     proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
@@ -51,7 +66,7 @@ server {
   }
 
   location /api/ {
-    proxy_pass http://backend:8000;
+    proxy_pass http://${BACKEND_UPSTREAM};
     proxy_set_header Host $host;
     proxy_set_header X-Real-IP $remote_addr;
     proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
@@ -65,17 +80,17 @@ server {
 
   location /media/ {
     add_header Cache-Control "public, max-age=2592000, immutable" always;
-    proxy_pass http://backend:8000;
+    proxy_pass http://${BACKEND_UPSTREAM};
     proxy_set_header Host $host;
   }
 
   location = /robots.txt {
-    proxy_pass http://backend:8000/api/v1/robots.txt;
+    proxy_pass http://${BACKEND_UPSTREAM}/api/v1/robots.txt;
     proxy_set_header Host $host;
   }
 
   location = /sitemap.xml {
-    proxy_pass http://backend:8000/api/v1/sitemap.xml;
+    proxy_pass http://${BACKEND_UPSTREAM}/api/v1/sitemap.xml;
     proxy_set_header Host $host;
   }
 

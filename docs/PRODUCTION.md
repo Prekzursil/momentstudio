@@ -37,6 +37,13 @@ Still keep the same external contract:
 - backend: reachable by the frontend (internal networking)
 - database: reachable by backend
 
+### Model C: Render (Blueprint)
+
+`render.yaml` at the repository root deploys the same backend and frontend images to Render,
+with managed Postgres and Key Value. See `docs/RENDER.md`. It is a separate deployment
+target: nothing in this document or in `infra/prod/` changes, and the VPS remains the
+production deployment until its domain is pointed at Render.
+
 ## 2) Required environment variables (production)
 
 Use `backend/.env.example` and `frontend/.env.example` as the authoritative list.

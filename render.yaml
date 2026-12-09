@@ -1,0 +1,164 @@
+# Render Blueprint for momentstudio. Deployment guide: docs/RENDER.md
+#
+# Render Blueprints have no variables or parameters and cannot interpolate values
+# (https://render.com/docs/blueprint-spec#variable-interpolation). Every value that
+# would be a parameter is therefore a constant in this file. To change one, edit it
+# here, commit and push; Render then re-syncs the Blueprint.
+#
+#   Constant               | Used as
+#   -----------------------|------------------------------------------------------------
+#   region                 | "frankfurt" everywhere; resources must share a region to
+#                          | reach each other over the private network
+#   FRONTEND_ORIGIN        | public URL of the frontend (links in e-mail, WebAuthn,
+#                          | sitemap). Must match the URL the site is really served on
+#   disk.sizeGB (backend)  | size of the media disk; it can grow, it never shrinks
+
+services:
+  # Public entry point: the Angular build served by nginx, which proxies /api/, /media/,
+  # /robots.txt and /sitemap.xml to the backend over the private network.
+  - type: web
+    name: momentstudio-frontend
+    runtime: docker
+    # Both Dockerfiles copy from the repository root, which is the default build context.
+    dockerfilePath: ./frontend/Dockerfile
+    region: frankfurt
+    # Free spins down after 15 idle minutes (about one minute to wake). Use 0.5c-512mb
+    # before pointing the production domain at Render.
+    plan: free
+    healthCheckPath: /
+    envVars:
+      # nginx listens on port 80; Render expects PORT (default 10000) otherwise.
+      - key: PORT
+        value: "80"
+      # host:port of the backend. Render's private hostnames carry a generated suffix,
+      # so this cannot be the Compose name "backend:8000" baked into the image.
+      - key: BACKEND_UPSTREAM
+        fromService:
+          name: momentstudio-backend
+          type: pserv
+          property: hostport
+      - key: API_BASE_URL
+        value: /api/v1
+      - key: APP_ENV
+        value: production
+      # Entered once in the Dashboard when the Blueprint is created.
+      - key: SENTRY_DSN
+        sync: false
+
+  # FastAPI API plus the media worker, with the media on a persistent disk.
+  #
+  # Private on purpose: every public request reaches the API through the frontend's
+  # nginx, and nothing in the code needs a direct public backend URL (the Stripe, PayPal
+  # and Netopia webhooks and the Google callback are all under /api/v1/). The trade-off
+  # is that Render can only TCP-probe a private service, not call /api/v1/health/ready.
+  - type: pserv
+    name: momentstudio-backend
+    runtime: docker
+    dockerfilePath: ./backend/Dockerfile
+    region: frankfurt
+    # No free plan exists for private services, and a disk requires a paid plan. The API
+    # and the media worker share this memory; move to 1c-2g if image jobs cause restarts.
+    plan: 0.5c-512mb
+    # Same proxy settings as infra/prod/docker-compose.yml: trust X-Forwarded-* headers
+    # that come from the private network only.
+    dockerCommand: >-
+      uvicorn app.main:app --host 0.0.0.0 --port 8000 --proxy-headers
+      --forwarded-allow-ips 10.0.0.0/8,172.16.0.0/12,192.168.0.0/16
+    # Migrations run before every deploy, on separate compute. The entrypoint builds
+    # DATABASE_URL from the DB_* variables and then runs the command. If this fails,
+    # the deploy is cancelled and the running version stays live.
+    preDeployCommand: /docker-entrypoint.sh alembic upgrade head
+    # Render allows one disk per service, so both media roots live under this mount.
+    # Backups are the owner's responsibility: see "Storage and backups" in docs/RENDER.md.
+    disk:
+      name: media
+      mountPath: /var/lib/momentstudio
+      sizeGB: 10
+    envVars:
+      - key: ENVIRONMENT
+        value: production
+      # Guards checked at start-up by backend/app/core/startup_checks.py.
+      - key: PAYMENTS_PROVIDER
+        value: real
+      - key: SECURE_COOKIES
+        value: "1"
+      - key: ADMIN_MFA_REQUIRED
+        value: "1"
+      # Migrations are the pre-deploy step above, as in infra/prod.
+      - key: RUN_DB_MIGRATIONS
+        value: "0"
+      # Run the media worker inside the API container (backend/docker-entrypoint.sh):
+      # Render cannot share one disk between two services.
+      - key: RUN_MEDIA_WORKER_IN_PROCESS
+        value: "1"
+      # Subdirectories of the disk mount; the application creates them if missing.
+      - key: MEDIA_ROOT
+        value: /var/lib/momentstudio/uploads
+      - key: PRIVATE_MEDIA_ROOT
+        value: /var/lib/momentstudio/private_uploads
+      # Public URL of the frontend. Start with the onrender.com address shown in the
+      # Dashboard, then change it to https://momentstudio.ro once the domain is attached.
+      - key: FRONTEND_ORIGIN
+        value: https://momentstudio-frontend.onrender.com
+      # Connection parts for Postgres. backend/docker-entrypoint.sh joins them into
+      # DATABASE_URL with the postgresql+asyncpg scheme that the application and Alembic
+      # require; Render's connectionString uses postgresql://, a driver the image lacks.
+      - key: DB_HOST
+        fromDatabase:
+          name: momentstudio-db
+          property: host
+      - key: DB_PORT
+        fromDatabase:
+          name: momentstudio-db
+          property: port
+      - key: DB_USER
+        fromDatabase:
+          name: momentstudio-db
+          property: user
+      - key: DB_PASSWORD
+        fromDatabase:
+          name: momentstudio-db
+          property: password
+      - key: DB_NAME
+        fromDatabase:
+          name: momentstudio-db
+          property: database
+      - key: REDIS_URL
+        fromService:
+          name: momentstudio-keyvalue
+          type: keyvalue
+          property: connectionString
+      # Secrets: entered once in the Dashboard when the Blueprint is created.
+      # The backend refuses to start in production without the first three and SENTRY_DSN.
+      - key: SECRET_KEY
+        sync: false
+      - key: MAINTENANCE_BYPASS_TOKEN
+        sync: false
+      - key: CONTENT_PREVIEW_TOKEN
+        sync: false
+      - key: SENTRY_DSN
+        sync: false
+
+  # Media job queue plus shared rate-limit counters. Valkey 8, which speaks Redis.
+  - type: keyvalue
+    name: momentstudio-keyvalue
+    region: frankfurt
+    # Free has 25 MB and no persistence: a restart drops queued media jobs (they stay in
+    # the database and can be retried from Admin). Paid plans persist to disk.
+    plan: free
+    # This is a queue, not a cache: refuse writes when full instead of dropping jobs.
+    maxmemoryPolicy: noeviction
+    # Required by Render. An empty list means reachable only over the private network.
+    ipAllowList: []
+
+databases:
+  - name: momentstudio-db
+    region: frankfurt
+    # Free Postgres expires 30 days after creation and is deleted 14 days later unless
+    # upgraded. It also has no backups. Upgrade to a paid plan (0.1c-256mb) before then.
+    plan: free
+    # Same major version as the VPS stack (postgres:16). Cannot be changed afterwards.
+    postgresMajorVersion: "16"
+    # Internal connections only. To run pg_dump from your own machine, add your IP here
+    # temporarily and remove it afterwards.
+    ipAllowList: []
