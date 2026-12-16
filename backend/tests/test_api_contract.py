@@ -190,7 +190,9 @@ def test_catalog_categories_response_contract(
     client: TestClient = test_app["client"]  # type: ignore[assignment]
     res = client.get("/api/v1/catalog/categories")
     assert res.status_code == 200, res.text
-    assert_matches_openapi(openapi_schema, "/api/v1/catalog/categories", 200, res.json())
+    assert_matches_openapi(
+        openapi_schema, "/api/v1/catalog/categories", 200, res.json()
+    )
 
 
 def test_catalog_products_list_response_contract(
@@ -311,7 +313,9 @@ def test_cart_add_item_rejects_wrong_types(test_app: Dict[str, object]) -> None:
     assert_validation_envelope(res)
 
 
-def test_cart_add_item_rejects_non_positive_quantity(test_app: Dict[str, object]) -> None:
+def test_cart_add_item_rejects_non_positive_quantity(
+    test_app: Dict[str, object],
+) -> None:
     client: TestClient = test_app["client"]  # type: ignore[assignment]
     res = client.post(
         "/api/v1/cart/items",
