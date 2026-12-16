@@ -75,6 +75,7 @@ from app.schemas.catalog import (
     ProductRelationshipsUpdate,
 )
 from app.schemas.catalog_admin import AdminDeletedProductImage, AdminProductAuditEntry
+from app.schemas.error import ErrorResponse
 from app.services import audit_chain as audit_chain_service
 from app.services import catalog as catalog_service
 from app.services import storage
@@ -1108,7 +1109,11 @@ async def import_products_csv(
     return ImportResult(**result)
 
 
-@router.get("/products/{slug}", response_model=ProductRead)
+@router.get(
+    "/products/{slug}",
+    response_model=ProductRead,
+    responses={404: {"description": "Product not found", "model": ErrorResponse}},
+)
 async def get_product(
     slug: str,
     session: AsyncSession = Depends(get_session),
