@@ -3,6 +3,7 @@ mypy==2.4.1
 pip-audit==2.10.1
 types-simplejson==4.3.0.20261112
 coverage==7.17.3
+hypothesis==6.176.1
 
 # Transitive-dependency CVE pins for the osv-scanner deps gate (CI tooling deps).
 filelock==4.2.10

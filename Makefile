@@ -66,3 +66,8 @@ docker-down:
 
 compose-smoke:
 	bash scripts/compose-smoke.sh
+
+# Deep fuzz exploration of the payment webhook/request parsers (local receipt;
+# CI runs the same suite at max_examples=50 via the "default" Hypothesis profile).
+fuzz-deep:
+	HYPOTHESIS_PROFILE=deep pytest backend/tests/test_webhook_fuzz.py

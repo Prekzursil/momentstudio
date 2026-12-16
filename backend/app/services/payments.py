@@ -372,13 +372,19 @@ async def handle_webhook_event(
         )
     init_stripe()
     try:
-        event = cast(
-            dict[str, Any], stripe.Webhook.construct_event(payload, sig_header, secret)
-        )
+        constructed = stripe.Webhook.construct_event(payload, sig_header, secret)
     except Exception as exc:  # broad for Stripe signature errors
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid payload"
         ) from exc
+
+    # stripe-python (>= 6, pinned 16.1.0 here) returns a stripe.Event object,
+    # not a dict; `.get()` on it raises AttributeError and would 500 the
+    # webhook route on every genuinely signed delivery. Normalize to a plain
+    # recursive dict (mocked test doubles that already return dicts pass through).
+    if not isinstance(constructed, dict) and hasattr(constructed, "to_dict"):
+        constructed = constructed.to_dict()
+    event = cast(dict[str, Any], constructed)
 
     event_id = str(event.get("id") or "").strip()
     if not event_id:
