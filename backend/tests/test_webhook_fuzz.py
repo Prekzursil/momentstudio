@@ -56,12 +56,8 @@ from app.main import app
 from app.models.webhook import StripeWebhookEvent
 from app.services import email as email_service
 
-hs.register_profile(
-    "default", max_examples=50, derandomize=True, deadline=None
-)
-hs.register_profile(
-    "deep", max_examples=10000, derandomize=True, deadline=None
-)
+hs.register_profile("default", max_examples=50, derandomize=True, deadline=None)
+hs.register_profile("deep", max_examples=10000, derandomize=True, deadline=None)
 hs.load_profile(os.environ.get("HYPOTHESIS_PROFILE", "default"))
 
 STRIPE_SECRET = "whsec_fuzz_secret"
@@ -73,8 +69,10 @@ json_values = st.recursive(
     | st.integers(min_value=-(2**53), max_value=2**53)
     | st.floats(allow_nan=False, allow_infinity=False)
     | st.text(max_size=64),
-    lambda children: st.lists(children, max_size=4)
-    | st.dictionaries(st.text(max_size=16), children, max_size=4),
+    lambda children: (
+        st.lists(children, max_size=4)
+        | st.dictionaries(st.text(max_size=16), children, max_size=4)
+    ),
     max_leaves=12,
 )
 
@@ -194,9 +192,7 @@ def test_inv_stripe_event_valid_signature_defined_outcome(
         async def count_rows() -> int:
             async with session_factory() as session:  # type: ignore[operator]
                 rows = (
-                    (await session.execute(select(StripeWebhookEvent)))
-                    .scalars()
-                    .all()
+                    (await session.execute(select(StripeWebhookEvent))).scalars().all()
                 )
                 return len([r for r in rows if r.stripe_event_id == event["id"]])
 
@@ -254,9 +250,7 @@ def test_inv_netopia_arbitrary_payload_always_ack(
     def _verified(**kwargs: Any) -> Dict[str, Any]:
         return {"sub": "verified"}
 
-    monkeypatch.setattr(
-        "app.api.v1.payments.netopia_service.verify_ipn", _verified
-    )
+    monkeypatch.setattr("app.api.v1.payments.netopia_service.verify_ipn", _verified)
     res = client.post(
         "/api/v1/payments/netopia/webhook",
         content=payload,
@@ -281,10 +275,14 @@ def _generate_keypair() -> tuple[str, str]:
         format=serialization.PrivateFormat.PKCS8,
         encryption_algorithm=serialization.NoEncryption(),
     ).decode()
-    pub_pem = key.public_key().public_bytes(
-        encoding=serialization.Encoding.PEM,
-        format=serialization.PublicFormat.SubjectPublicKeyInfo,
-    ).decode()
+    pub_pem = (
+        key.public_key()
+        .public_bytes(
+            encoding=serialization.Encoding.PEM,
+            format=serialization.PublicFormat.SubjectPublicKeyInfo,
+        )
+        .decode()
+    )
     return priv_pem, pub_pem
 
 
@@ -294,7 +292,9 @@ def netopia_keys() -> tuple[str, str]:
 
 
 @hs(suppress_health_check=[HealthCheck.function_scoped_fixture], max_examples=25)
-@given(payload=st.binary(max_size=256), mutate=st.booleans(), tamper_digest=st.booleans())
+@given(
+    payload=st.binary(max_size=256), mutate=st.booleans(), tamper_digest=st.booleans()
+)
 def test_inv_netopia_crypto_digest_binding(
     monkeypatch: pytest.MonkeyPatch,
     netopia_keys: tuple[str, str],
